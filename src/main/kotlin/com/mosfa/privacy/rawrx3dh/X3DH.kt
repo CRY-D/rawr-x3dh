@@ -32,7 +32,7 @@ class X3DH(
         val signature = CryptoUtils.signBundle(lazySodium, signingKey, publicKeys)
         identityKeyManager.persistOneTimeKeys(bundle)
 
-        val encodedBundle = publicKeys.map { it.asHexString }
+        val encodedBundle = publicKeys.map { lazySodium.toHex(it.asBytes) }
 
         return SignedBundle(
             signature = lazySodium.toHex(signature),
@@ -137,8 +137,8 @@ class X3DH(
 
         return InitSenderInfo(
             Sender = senderIdentity,
-            IdentityKey = senderPublicKey.asHexString,
-            EphemeralKey = res.ek.asHexString,
+            IdentityKey = lazySodium.toHex(senderPublicKey.asBytes),
+            EphemeralKey = lazySodium.toHex(res.ek.asBytes),
             OneTimeKey = res.otk,
             CipherText = encryptor.encrypt(
                 message,
@@ -216,7 +216,7 @@ class X3DH(
         val res = initRecvGetSk(req, identity.secretKey, preKey.secretKey)
 
         val assocData = lazySodium.toHex(
-            CryptoUtils.concat(res.ik.asBytes, identity.publicKey.asHexString.let { lazySodium.toBin(it) })
+            CryptoUtils.concat(res.ik.asBytes, identity.publicKey.asBytes)
         )
 
         return try {

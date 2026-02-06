@@ -81,7 +81,7 @@ class SymmetricCrypto(private val lazySodium: LazySodium) : SymmetricEncryptionI
 
         val (encKey, commitment) = deriveKeys(key, nonce)
 
-        if (!lazySodium.sodiumMemcmp(storedCommitment, commitment, commitment.size)) {
+        if (!lazySodium.cryptoVerify32(storedCommitment, commitment)) {
             throw SecurityException("Incorrect commitment value")
         }
 

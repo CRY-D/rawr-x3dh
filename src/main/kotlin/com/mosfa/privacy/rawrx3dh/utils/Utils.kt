@@ -63,7 +63,7 @@ object CryptoUtils {
         signature: ByteArray
     ): Boolean {
         val prehash = preHashPublicKeysForSigning(lazySodium, publicKeys)
-        return lazySodium.cryptoSignVerifyDetached(signature, prehash, prehash.size.toLong(), verificationKey.asBytes)
+        return lazySodium.cryptoSignVerifyDetached(signature, prehash, prehash.size, verificationKey.asBytes)
     }
 
     fun wipe(lazySodium: LazySodium, key: Key) {

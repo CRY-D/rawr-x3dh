@@ -33,7 +33,7 @@ class InMemoryIdentityKeyManager(private val lazySodium: com.goterl.lazysodium.L
     override suspend fun getPreKeypair(): KeyPair = preKey ?: generatePreKeypair().also { preKey = it }
 
     override suspend fun persistOneTimeKeys(bundle: List<KeyPair>) {
-        bundle.forEach { otks[it.publicKey.asHexString] = it.secretKey }
+        bundle.forEach { otks[lazySodium.toHex(it.publicKey.asBytes)] = it.secretKey }
     }
 
     override suspend fun setIdentityKeypair(identitySecret: Key, identityPublic: Key?): IdentityKeyManagerInterface {
@@ -83,11 +83,11 @@ class InMemorySessionKeyManager(private val lazySodium: com.goterl.lazysodium.La
         val sk: Key
         val rk: Key
         if (recipient) {
-            rk = Key.fromBytes(lazySodium.cryptoGenericHash(sendingMsg, sendingMsg.size.toLong(), key.asBytes, key.asBytes.size))
-            sk = Key.fromBytes(lazySodium.cryptoGenericHash(receivingMsg, receivingMsg.size.toLong(), key.asBytes, key.asBytes.size))
+            rk = Key.fromBytes(lazySodium.cryptoGenericHash(sendingMsg, key.asBytes))
+            sk = Key.fromBytes(lazySodium.cryptoGenericHash(receivingMsg, key.asBytes))
         } else {
-            rk = Key.fromBytes(lazySodium.cryptoGenericHash(receivingMsg, receivingMsg.size.toLong(), key.asBytes, key.asBytes.size))
-            sk = Key.fromBytes(lazySodium.cryptoGenericHash(sendingMsg, sendingMsg.size.toLong(), key.asBytes, key.asBytes.size))
+            rk = Key.fromBytes(lazySodium.cryptoGenericHash(receivingMsg, key.asBytes))
+            sk = Key.fromBytes(lazySodium.cryptoGenericHash(sendingMsg, key.asBytes))
         }
         sessions[id] = SessionKeys(sk, rk)
     }
@@ -117,10 +117,10 @@ fun main() = runBlocking {
     val getServerResponse: InitClientFunction = { _: String ->
         // Simulate server response for Bob
         InitServerInfo(
-            IdentityKey = bobIdentity.publicKey.asHexString,
+            IdentityKey = lazySodium.toHex(bobIdentity.publicKey.asBytes),
             SignedPreKey = SignedPreKey(
                 Signature = lazySodium.toHex(CryptoUtils.signBundle(lazySodium, bobIdentity.secretKey, listOf(bobPreKey.publicKey))),
-                PreKey = bobPreKey.publicKey.asHexString
+                PreKey = lazySodium.toHex(bobPreKey.publicKey.asBytes)
             ),
             OneTimeKey = bobOtkBundle.bundle[0]
         )

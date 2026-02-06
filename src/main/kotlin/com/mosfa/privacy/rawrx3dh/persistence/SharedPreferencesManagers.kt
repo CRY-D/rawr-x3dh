@@ -75,8 +75,8 @@ class SharedPrefsIdentityKeyManager(
         } else {
             val kp = generatePreKeypair()
             sharedPreferences.edit()
-                .putString("pre_sk", kp.secretKey.asHexString)
-                .putString("pre_pk", kp.publicKey.asHexString)
+                .putString("pre_sk", lazySodium.toHex(kp.secretKey.asBytes))
+                .putString("pre_pk", lazySodium.toHex(kp.publicKey.asBytes))
                 .apply()
             kp
         }
@@ -85,7 +85,7 @@ class SharedPrefsIdentityKeyManager(
     override suspend fun persistOneTimeKeys(bundle: List<KeyPair>) {
         val editor = sharedPreferences.edit()
         for (kp in bundle) {
-            editor.putString("otk_sk_${kp.publicKey.asHexString}", kp.secretKey.asHexString)
+            editor.putString("otk_sk_${lazySodium.toHex(kp.publicKey.asBytes)}", lazySodium.toHex(kp.secretKey.asBytes))
         }
         editor.apply()
     }
@@ -93,8 +93,8 @@ class SharedPrefsIdentityKeyManager(
     override suspend fun setIdentityKeypair(identitySecret: Key, identityPublic: Key?): IdentityKeyManagerInterface {
         val pk = identityPublic ?: Key.fromBytes(identitySecret.asBytes.sliceArray(32 until 64))
         sharedPreferences.edit()
-            .putString("identity_sk", identitySecret.asHexString)
-            .putString("identity_pk", pk.asHexString)
+            .putString("identity_sk", lazySodium.toHex(identitySecret.asBytes))
+            .putString("identity_pk", lazySodium.toHex(pk.asBytes))
             .apply()
         return this
     }
@@ -139,7 +139,7 @@ class SharedPrefsSessionKeyManager(
         val (nextKey, encKey) = symmetricRatchet(currentKey)
 
         sharedPreferences.edit()
-            .putString("session_${keyType}_$id", nextKey.asHexString)
+            .putString("session_${keyType}_$id", lazySodium.toHex(nextKey.asBytes))
             .apply()
 
         return encKey
@@ -171,16 +171,16 @@ class SharedPrefsSessionKeyManager(
         val receivingMsg = "receiving".toByteArray()
 
         if (recipient) {
-            receivingKey = Key.fromBytes(lazySodium.cryptoGenericHash(sendingMsg, sendingMsg.size.toLong(), key.asBytes, key.asBytes.size))
-            sendingKey = Key.fromBytes(lazySodium.cryptoGenericHash(receivingMsg, receivingMsg.size.toLong(), key.asBytes, key.asBytes.size))
+            receivingKey = Key.fromBytes(lazySodium.cryptoGenericHash(sendingMsg, key.asBytes))
+            sendingKey = Key.fromBytes(lazySodium.cryptoGenericHash(receivingMsg, key.asBytes))
         } else {
-            receivingKey = Key.fromBytes(lazySodium.cryptoGenericHash(receivingMsg, receivingMsg.size.toLong(), key.asBytes, key.asBytes.size))
-            sendingKey = Key.fromBytes(lazySodium.cryptoGenericHash(sendingMsg, sendingMsg.size.toLong(), key.asBytes, key.asBytes.size))
+            receivingKey = Key.fromBytes(lazySodium.cryptoGenericHash(receivingMsg, key.asBytes))
+            sendingKey = Key.fromBytes(lazySodium.cryptoGenericHash(sendingMsg, key.asBytes))
         }
 
         sharedPreferences.edit()
-            .putString("session_sending_$id", sendingKey.asHexString)
-            .putString("session_receiving_$id", receivingKey.asHexString)
+            .putString("session_sending_$id", lazySodium.toHex(sendingKey.asBytes))
+            .putString("session_receiving_$id", lazySodium.toHex(receivingKey.asBytes))
             .apply()
     }
 
